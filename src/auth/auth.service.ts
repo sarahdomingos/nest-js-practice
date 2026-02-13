@@ -1,6 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UserService } from 'src/user/user.service';
+import * as bcrypt from 'bcrypt';
 
 type AuthInput = {email: string, password: string}
 type SignInData = {userID: number, userName: string, userAge: number}
@@ -25,15 +26,17 @@ export class AuthService {
 
     async validateUser(input: AuthInput): Promise<SignInData | null>{
         const user = await this.userService.findUserByEmail(input.email);
-
-        if (user && user.password_hash === input.password ) {
-            return {
-                userID: user.id,
-                userName: user.name,
-                userAge: user.age
-            };
+        if (user) {
+            const isMatch = await bcrypt.compare(input.password, user.password_hash);
+            if (isMatch) {
+                return {
+                    userID: user.id,
+                    userName: user.name,
+                    userAge: user.age
+                };
+            }
         }
-        return null
+        return null;
     }
 
     async signIn (user: SignInData): Promise<AuthResult> {
